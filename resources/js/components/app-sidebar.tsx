@@ -1,13 +1,12 @@
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
-import { type NavItem } from '@/types';
-import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid } from 'lucide-react';
+import { type NavItem, type SharedData } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { BusFront, LayoutGrid, Settings, Ticket, UsersRound, Wrench } from 'lucide-react';
 import AppLogo from './app-logo';
 
-const mainNavItems: NavItem[] = [
+const dashboardNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         url: '/dashboard',
@@ -15,23 +14,60 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
-const footerNavItems: NavItem[] = [
+const customerDashboardNavItems: NavItem[] = [
     {
-        title: 'Repository',
-        url: 'https://github.com/laravel/react-starter-kit',
-        icon: Folder,
+        title: 'Dashboard',
+        url: '/customer/dashboard',
+        icon: LayoutGrid,
+    },
+];
+
+const adminNavItems: NavItem[] = [
+    {
+        title: 'Trips',
+        url: '/terminal-trips',
+        icon: BusFront,
     },
     {
-        title: 'Documentation',
-        url: 'https://laravel.com/docs/starter-kits',
-        icon: BookOpen,
+        title: 'Buses',
+        url: '/buses',
+        icon: Wrench,
+    },
+    {
+        title: 'Drivers',
+        url: '/drivers',
+        icon: UsersRound,
+    },
+    {
+        title: 'Tickets',
+        url: '/passenger-tickets',
+        icon: Ticket,
+    },
+];
+
+const customerNavItems: NavItem[] = [
+    {
+        title: 'My Bookings',
+        url: '/passenger-tickets',
+        icon: Ticket,
+    },
+];
+
+const systemNavItems: NavItem[] = [
+    {
+        title: 'Settings',
+        url: '/settings/profile',
+        icon: Settings,
     },
 ];
 
 export function AppSidebar() {
+    const { auth } = usePage<SharedData>().props;
+    const isAdmin = auth.user.role === 'admin';
+
     return (
-        <Sidebar collapsible="icon" variant="inset">
-            <SidebarHeader>
+        <Sidebar collapsible="icon" variant="sidebar" className="border-r border-[#202b3d] bg-[#070d17] text-slate-200">
+            <SidebarHeader className="h-12 border-b border-[#202b3d] px-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
@@ -44,11 +80,12 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={isAdmin ? dashboardNavItems : customerDashboardNavItems} label="Overview" />
+                <NavMain items={isAdmin ? adminNavItems : customerNavItems} label={isAdmin ? 'Management' : 'Bookings'} />
+                <NavMain items={systemNavItems} label="System" />
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

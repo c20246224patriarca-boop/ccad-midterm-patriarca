@@ -23,14 +23,16 @@ class DashboardTest extends TestCase
 
     public function test_authenticated_users_can_visit_the_dashboard()
     {
-        $this->actingAs($user = User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
 
-        $this->get('/dashboard')->assertOk();
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('dashboard'));
     }
 
     public function test_dashboard_shows_dispatch_and_booking_data()
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
 
         $company = BusCompany::create(['company_name' => 'Dashboard Bus Co']);
         $bus = Bus::create([
@@ -83,7 +85,7 @@ class DashboardTest extends TestCase
 
     public function test_demo_seeder_populates_the_dashboard_and_can_run_repeatedly()
     {
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
 
         $this->seed(BusTerminalDemoSeeder::class);
         $this->seed(BusTerminalDemoSeeder::class);
@@ -108,5 +110,63 @@ class DashboardTest extends TestCase
                 ->where('tripStatuses.3.count', 1)
                 ->has('recentBookings', 5)
             );
+    }
+
+    public function test_customers_only_see_tickets_associated_with_their_account(): void
+    {
+        $customer = User::factory()->create();
+        $company = BusCompany::create(['company_name' => 'Customer Bus Co']);
+        $bus = Bus::create([
+            'bus_company_id' => $company->id,
+            'bus_plate' => 'CUSTOMER 100',
+            'total_seats' => 3,
+            'is_inspected' => true,
+        ]);
+        $driver = Driver::create([
+            'driver_name' => 'Customer Dashboard Driver',
+            'license_number' => 'CUSTOMER-LIC-100',
+            'status' => 'active',
+        ]);
+        $trip = app(TerminalTripService::class)->create([
+            'bus_id' => $bus->id,
+            'driver_id' => $driver->id,
+            'route_origin' => 'Central Terminal',
+            'route_destination' => 'South Terminal',
+            'departure_time' => now()->addDay()->toDateTimeString(),
+            'ticket_price' => 75,
+        ]);
+
+        app(PassengerTicketService::class)->create([
+            'terminal_trip_id' => $trip->id,
+            'passenger_name' => $customer->name,
+            'passenger_email' => $customer->email,
+            'seat_number' => 1,
+        ]);
+        app(PassengerTicketService::class)->create([
+            'terminal_trip_id' => $trip->id,
+            'passenger_name' => 'Someone Else',
+            'passenger_email' => 'someone-else@example.test',
+            'seat_number' => 2,
+        ]);
+
+        $this->actingAs($customer);
+
+        $this->get('/dashboard')->assertRedirect(route('customer.dashboard'));
+        $this->get(route('customer.dashboard'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('customer-dashboard')
+                ->where('bookedTickets', 1)
+                ->where('upcomingTickets', 1)
+                ->where('tickets.total', 1)
+                ->where('tickets.data.0.passenger_name', $customer->name)
+            );
+        $this->getJson(route('passenger-tickets.index'))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.passenger_email', $customer->email);
+
+        $this->getJson(route('terminal-trips.index'))->assertForbidden();
+        $this->get(route('buses.index'))->assertForbidden();
     }
 }

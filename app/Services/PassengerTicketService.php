@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PassengerTicket;
 use App\Models\TerminalTrip;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +20,11 @@ class PassengerTicketService
 
             $data = $this->cleanTextFields($data);
             $data['status'] = $data['status'] ?? 'booked';
+            if (! empty($data['passenger_email'])) {
+                $data['user_id'] = User::query()
+                    ->whereRaw('LOWER(email) = ?', [strtolower($data['passenger_email'])])
+                    ->value('id');
+            }
 
             $this->assertTripCanBeBooked($trip);
             $this->assertSeatWithinCapacity($trip, $data['seat_number']);

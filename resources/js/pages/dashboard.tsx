@@ -1,11 +1,25 @@
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
-import { Bus, BusFront, CalendarDays, ChartNoAxesColumnIncreasing, CircleDollarSign, Ticket, UserRoundCheck, UsersRound } from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
+import {
+    Activity,
+    ArrowUpRight,
+    Bus,
+    BusFront,
+    CalendarDays,
+    ChartNoAxesColumnIncreasing,
+    CircleDollarSign,
+    Clock3,
+    Hourglass,
+    Ticket,
+    UserRoundCheck,
+    UsersRound,
+} from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 
 type RevenuePoint = {
     date: string;
+    day: string;
     total: number;
 };
 
@@ -27,15 +41,6 @@ type DashboardProps = {
     totalPassengers: number;
     tripStatuses: TripStatus[];
     revenueData: RevenuePoint[];
-    departures: {
-        id: number;
-        route_origin: string;
-        route_destination: string;
-        bus_plate: string;
-        departure_date: string;
-        departure_time: string;
-        status: string;
-    }[];
     recentBookings: {
         id: number;
         amount: number;
@@ -51,6 +56,8 @@ type MetricCardProps = {
     value: string;
     description: string;
     icon: ComponentType<SVGProps<SVGSVGElement>>;
+    iconColor: string;
+    iconBackground: string;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -67,17 +74,26 @@ const formatCurrency = (amount: number) =>
         maximumFractionDigits: 2,
     }).format(amount);
 
-function MetricCard({ label, value, description, icon: Icon }: MetricCardProps) {
+const statusColors: Record<TripStatus['color'], string> = {
+    blue: '#4388ff',
+    green: '#2fc779',
+    yellow: '#f5bf33',
+    red: '#f06565',
+};
+
+function MetricCard({ label, value, description, icon: Icon, iconColor, iconBackground }: MetricCardProps) {
     return (
-        <section className="rounded-xl border border-gray-800 bg-[#111111] p-5 transition hover:border-gray-600">
-            <div className="flex items-center justify-between gap-4">
-                <p className="text-sm text-gray-400">{label}</p>
-                <span className="rounded-lg bg-[#252525] p-3 text-blue-400">
-                    <Icon className="size-5" aria-hidden="true" />
+        <section className="rounded-lg border border-[#1e293b] bg-[#0e1728] p-3.5 transition-colors hover:border-[#334155] sm:p-4">
+            <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-slate-400">{label}</p>
+                    <h2 className="mt-1 text-xl leading-none font-semibold tracking-tight text-slate-50 sm:text-2xl">{value}</h2>
+                </div>
+                <span className={`shrink-0 rounded-md p-2 ${iconBackground} ${iconColor}`}>
+                    <Icon className="size-4" aria-hidden="true" />
                 </span>
             </div>
-            <h2 className="mt-4 text-3xl font-bold break-words">{value}</h2>
-            <p className="mt-2 text-sm text-gray-500">{description}</p>
+            <p className="mt-3 truncate text-[11px] text-slate-500">{description}</p>
         </section>
     );
 }
@@ -93,297 +109,343 @@ export default function Dashboard({
     totalPassengers,
     tripStatuses,
     revenueData,
-    departures,
     recentBookings,
 }: DashboardProps) {
     const metrics: MetricCardProps[] = [
         {
-            label: 'Total trips',
+            label: 'Total Trips',
             value: totalTrips.toLocaleString(),
             description: 'All recorded trips',
             icon: BusFront,
+            iconColor: 'text-blue-300',
+            iconBackground: 'bg-blue-500/15',
         },
         {
-            label: 'Upcoming trips',
+            label: 'Upcoming Trips',
             value: upcomingTrips.toLocaleString(),
             description: 'Scheduled departures',
             icon: CalendarDays,
+            iconColor: 'text-violet-300',
+            iconBackground: 'bg-violet-500/15',
         },
         {
-            label: 'Booked tickets',
+            label: 'Booked Tickets',
             value: bookedTickets.toLocaleString(),
             description: 'Active reservations',
             icon: Ticket,
+            iconColor: 'text-amber-300',
+            iconBackground: 'bg-amber-500/15',
         },
         {
-            label: 'Gross revenue',
+            label: 'Gross Revenue',
             value: formatCurrency(grossRevenue),
             description: 'Revenue from booked tickets',
             icon: CircleDollarSign,
+            iconColor: 'text-emerald-300',
+            iconBackground: 'bg-emerald-500/15',
         },
         {
-            label: 'Completed trips',
+            label: 'Completed Trips',
             value: completedTrips.toLocaleString(),
             description: 'Successfully completed',
             icon: ChartNoAxesColumnIncreasing,
+            iconColor: 'text-emerald-300',
+            iconBackground: 'bg-emerald-500/15',
         },
         {
-            label: 'Active drivers',
+            label: 'Active Drivers',
             value: activeDrivers.toLocaleString(),
             description: 'Currently active drivers',
             icon: UserRoundCheck,
+            iconColor: 'text-sky-300',
+            iconBackground: 'bg-sky-500/15',
         },
         {
-            label: 'Available buses',
+            label: 'Available Buses',
             value: availableBuses.toLocaleString(),
-            description: 'Inspected and not assigned to an upcoming trip',
+            description: 'Inspected and not assigned',
             icon: Bus,
+            iconColor: 'text-purple-300',
+            iconBackground: 'bg-purple-500/15',
         },
         {
             label: 'Passengers',
             value: totalPassengers.toLocaleString(),
-            description: 'Unique passenger names on tickets',
+            description: 'Unique passenger names',
             icon: UsersRound,
+            iconColor: 'text-orange-300',
+            iconBackground: 'bg-orange-500/15',
         },
     ];
 
     const maxRevenue = Math.max(...revenueData.map((point) => point.total), 0);
+    const chartMax = Math.max(Math.ceil(maxRevenue / 500) * 500, 500);
     const chartPoints = revenueData.map((point, index) => ({
         ...point,
-        x: 52 + (index * 620) / Math.max(revenueData.length - 1, 1),
-        y: 218 - (maxRevenue > 0 ? (point.total / maxRevenue) * 178 : 0),
+        x: 54 + (index * 520) / Math.max(revenueData.length - 1, 1),
+        y: 170 - (point.total / chartMax) * 132,
+    }));
+    const chartGridLines = Array.from({ length: 6 }, (_, index) => ({
+        y: 38 + (index * 132) / 5,
+        value: Math.round(chartMax * ((5 - index) / 5)),
     }));
     const chartLine = chartPoints.map((point) => `${point.x},${point.y}`).join(' ');
     const chartArea =
         chartPoints.length > 0
-            ? `M ${chartPoints[0].x},218 L ${chartPoints.map((point) => `${point.x},${point.y}`).join(' L ')} L ${chartPoints[chartPoints.length - 1].x},218 Z`
+            ? `M ${chartPoints[0].x},170 L ${chartPoints.map((point) => `${point.x},${point.y}`).join(' L ')} L ${chartPoints[chartPoints.length - 1].x},170 Z`
             : '';
-    const statusBarColors: Record<TripStatus['color'], string> = {
-        blue: 'bg-blue-500',
-        green: 'bg-green-500',
-        yellow: 'bg-yellow-500',
-        red: 'bg-red-500',
-    };
-    const tripStatusClasses: Record<string, string> = {
-        Scheduled: 'bg-blue-500/10 text-blue-400',
-        Departed: 'bg-yellow-500/10 text-yellow-400',
-        Completed: 'bg-green-500/10 text-green-400',
-        Cancelled: 'bg-red-500/10 text-red-400',
-    };
-    const bookingStatusClasses: Record<string, string> = {
-        Booked: 'bg-green-500/10 text-green-400',
-        Cancelled: 'bg-yellow-500/10 text-yellow-400',
-    };
+    const weeklyRevenue = revenueData.reduce((sum, point) => sum + point.total, 0);
+    const averageDailyRevenue = revenueData.length > 0 ? weeklyRevenue / revenueData.length : 0;
+    const bestRevenueDay = revenueData.reduce<RevenuePoint | undefined>(
+        (best, point) => (!best || point.total > best.total ? point : best),
+        undefined,
+    );
+    const tripStatusTotal = tripStatuses.reduce((sum, status) => sum + status.count, 0);
+    const donutCircumference = 2 * Math.PI * 45;
+    let donutOffset = 0;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
-            <main className="min-h-full bg-[#090909] p-4 text-white sm:p-6">
-                <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+            <main className="min-h-full bg-[#080e1a] p-4 text-slate-100 sm:p-5 lg:p-6">
+                <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-3xl font-bold">Terminal Dashboard</h1>
-                        <p className="mt-2 text-gray-400">Welcome to your Bus Terminal Management System.</p>
+                        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Terminal Dashboard</h1>
+                        <p className="mt-1 text-xs text-slate-400 sm:text-sm">Welcome back. Here&apos;s what&apos;s happening today.</p>
                     </div>
-                    <span className="flex items-center gap-2 text-sm text-green-400">
-                        <span className="size-2 rounded-full bg-green-400" aria-hidden="true" />
-                        System Online
-                    </span>
+                    <div className="flex items-center gap-4">
+                        <span className="flex items-center gap-2 text-xs font-medium text-emerald-400">
+                            <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                            System Online
+                        </span>
+                        <span className="hidden items-center gap-2 rounded-md border border-[#253147] bg-[#0e1728] px-3 py-2 text-xs text-slate-300 sm:flex">
+                            <CalendarDays className="size-3.5 text-slate-400" aria-hidden="true" />
+                            {new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium' }).format(new Date())}
+                        </span>
+                    </div>
                 </header>
 
-                <section aria-label="Terminal statistics" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Terminal statistics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     {metrics.map((metric) => (
                         <MetricCard key={metric.label} {...metric} />
                     ))}
                 </section>
 
-                <section className="mt-8 grid grid-cols-1 gap-5 xl:grid-cols-3">
-                    <div className="rounded-xl border border-gray-800 bg-[#111111] p-5 sm:col-span-2 sm:p-6">
-                        <div className="mb-5">
-                            <div className="flex items-center gap-2">
-                                <ChartNoAxesColumnIncreasing className="size-5 text-blue-400" aria-hidden="true" />
-                                <h2 className="text-lg font-semibold">Revenue Analytics</h2>
+                <section className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
+                    <div className="rounded-lg border border-[#1e293b] bg-[#0e1728] p-4 sm:p-5 xl:col-span-2">
+                        <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                                <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+                                    <ChartNoAxesColumnIncreasing className="size-3.5 text-blue-400" aria-hidden="true" />
+                                    Revenue Analytics
+                                </h2>
+                                <p className="mt-1 text-[11px] text-slate-400">Weekly local revenue overview</p>
                             </div>
-                            <p className="mt-1 text-sm text-gray-400">Weekly ticket revenue overview.</p>
+                            <span className="rounded-md border border-[#253147] bg-[#111d30] px-2.5 py-1 text-[11px] text-slate-300">This Week</span>
                         </div>
 
                         <div
                             role="img"
-                            aria-label={`Revenue chart for the last seven days. Total revenue: ${formatCurrency(
-                                revenueData.reduce((sum, point) => sum + point.total, 0),
-                            )}.`}
-                            className="h-64 w-full"
+                            aria-label={`Revenue chart for the last seven days. Total revenue: ${formatCurrency(weeklyRevenue)}.`}
+                            className="h-48 w-full sm:h-52"
                         >
-                            <svg viewBox="0 0 700 260" preserveAspectRatio="none" className="size-full" aria-hidden="true">
+                            <svg viewBox="0 0 600 205" preserveAspectRatio="none" className="size-full" aria-hidden="true">
                                 <defs>
                                     <linearGradient id="revenue-fill" x1="0" x2="0" y1="0" y2="1">
-                                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.35" />
-                                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.02" />
+                                        <stop offset="0%" stopColor="#4388ff" stopOpacity="0.28" />
+                                        <stop offset="100%" stopColor="#4388ff" stopOpacity="0" />
                                     </linearGradient>
                                 </defs>
-                                {[40, 99, 159, 218].map((y, index) => (
-                                    <g key={y}>
-                                        <line x1="52" x2="680" y1={y} y2={y} stroke="#292929" strokeWidth="1" />
-                                        <text x="44" y={y + 4} fill="#9ca3af" fontSize="10" textAnchor="end">
-                                            {Math.round(maxRevenue * ((3 - index) / 3))}
+                                {chartGridLines.map((line) => (
+                                    <g key={line.y}>
+                                        <line x1="48" x2="590" y1={line.y} y2={line.y} stroke="#202b3d" strokeWidth="1" />
+                                        <text x="42" y={line.y + 3} fill="#75839a" fontSize="8" textAnchor="end">
+                                            {`₱${line.value.toLocaleString('en-PH')}`}
                                         </text>
                                     </g>
                                 ))}
                                 {chartArea && <path d={chartArea} fill="url(#revenue-fill)" />}
-                                <polyline
-                                    points={chartLine}
-                                    fill="none"
-                                    stroke="#3b82f6"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="3"
-                                />
+                                {chartPoints.length > 1 && (
+                                    <polyline
+                                        points={chartLine}
+                                        fill="none"
+                                        stroke="#4388ff"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth="2.5"
+                                    />
+                                )}
                                 {chartPoints.map((point) => (
                                     <g key={point.date}>
-                                        <circle cx={point.x} cy={point.y} r="4" fill="#3b82f6">
+                                        <circle cx={point.x} cy={point.y} r="3" fill="#4388ff">
                                             <title>{`${point.date}: ${formatCurrency(point.total)}`}</title>
                                         </circle>
-                                        <text x={point.x} y="246" fill="#9ca3af" fontSize="11" textAnchor="middle">
+                                        <text
+                                            x={point.x}
+                                            y={Math.max(point.y - 8, 25)}
+                                            fill="#f1f5f9"
+                                            fontSize="8"
+                                            fontWeight="600"
+                                            textAnchor="middle"
+                                        >
+                                            {`₱${Math.round(point.total).toLocaleString('en-PH')}`}
+                                        </text>
+                                        <text x={point.x} y="194" fill="#8a97aa" fontSize="9" textAnchor="middle">
                                             {point.date}
                                         </text>
                                     </g>
                                 ))}
                             </svg>
                         </div>
-                    </div>
 
-                    <div className="rounded-xl border border-gray-800 bg-[#111111] p-5 sm:p-6">
-                        <h2 className="text-lg font-semibold">Trip Overview</h2>
-                        <p className="mb-6 text-sm text-gray-400">Trip status summary.</p>
-                        <div className="space-y-6">
-                            {tripStatuses.map((status) => (
-                                <div key={status.label}>
-                                    <div className="mb-2 flex justify-between text-sm">
-                                        <span className="text-gray-300">{status.label}</span>
-                                        <span>{status.count}</span>
-                                    </div>
-                                    <div
-                                        className="h-2 w-full overflow-hidden rounded-full bg-gray-800"
-                                        role="progressbar"
-                                        aria-label={`${status.label} trips`}
-                                        aria-valuenow={status.percentage}
-                                        aria-valuemin={0}
-                                        aria-valuemax={100}
-                                    >
-                                        <div
-                                            className={`h-2 rounded-full ${statusBarColors[status.color]}`}
-                                            style={{ width: `${status.percentage}%` }}
-                                        />
-                                    </div>
+                        <div className="mt-2 grid grid-cols-1 gap-2 border-t border-[#202b3d] pt-3 sm:grid-cols-3">
+                            <div className="flex items-center justify-between gap-3 rounded-md border border-[#202b3d] bg-[#111d30] p-2.5">
+                                <div>
+                                    <p className="text-[10px] text-slate-400">Total Revenue</p>
+                                    <p className="mt-1 text-sm font-semibold text-slate-100">{formatCurrency(weeklyRevenue)}</p>
+                                    <p className="text-[10px] text-slate-500">This Week</p>
                                 </div>
-                            ))}
+                                <span className="rounded-md bg-blue-600/25 p-2 text-blue-300">
+                                    <ChartNoAxesColumnIncreasing className="size-4" aria-hidden="true" />
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 rounded-md border border-[#202b3d] bg-[#111d30] p-2.5">
+                                <div>
+                                    <p className="text-[10px] text-slate-400">Average / Day</p>
+                                    <p className="mt-1 text-sm font-semibold text-slate-100">{formatCurrency(averageDailyRevenue)}</p>
+                                    <p className="text-[10px] text-slate-500">This Week</p>
+                                </div>
+                                <span className="rounded-md bg-emerald-500/15 p-2 text-emerald-300">
+                                    <Activity className="size-4" aria-hidden="true" />
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 rounded-md border border-[#202b3d] bg-[#111d30] p-2.5">
+                                <div>
+                                    <p className="text-[10px] text-slate-400">Best Day</p>
+                                    <p className="mt-1 text-sm font-semibold text-slate-100">{bestRevenueDay?.day ?? '—'}</p>
+                                    <p className="text-[10px] text-slate-500">
+                                        {bestRevenueDay ? formatCurrency(bestRevenueDay.total) : 'No revenue recorded'}
+                                    </p>
+                                </div>
+                                <span className="rounded-md bg-amber-500/20 p-2 text-amber-300">
+                                    <Hourglass className="size-4" aria-hidden="true" />
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="rounded-lg border border-[#1e293b] bg-[#0e1728] p-4 sm:p-5">
+                        <h2 className="text-sm font-semibold">Trip Overview</h2>
+                        <p className="mt-1 text-[11px] text-slate-400">Trip status summary</p>
+
+                        <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
+                            <div className="relative size-36 shrink-0" role="img" aria-label="Trip count by status">
+                                <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
+                                    <circle cx="60" cy="60" r="45" fill="none" stroke="#1b2638" strokeWidth="14" />
+                                    {tripStatuses.map((status) => {
+                                        const segmentLength = tripStatusTotal > 0 ? (status.count / tripStatusTotal) * donutCircumference : 0;
+                                        const segment = (
+                                            <circle
+                                                key={status.label}
+                                                cx="60"
+                                                cy="60"
+                                                r="45"
+                                                fill="none"
+                                                stroke={statusColors[status.color]}
+                                                strokeWidth="14"
+                                                strokeDasharray={`${segmentLength} ${donutCircumference}`}
+                                                strokeDashoffset={-donutOffset}
+                                            />
+                                        );
+                                        donutOffset += segmentLength;
+
+                                        return segment;
+                                    })}
+                                </svg>
+                                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                    <span className="text-2xl font-semibold">{totalTrips}</span>
+                                    <span className="text-[10px] text-slate-400">Total Trips</span>
+                                </div>
+                            </div>
+
+                            <ul className="w-full space-y-2">
+                                {tripStatuses.map((status) => (
+                                    <li
+                                        key={status.label}
+                                        className="flex items-center justify-between gap-3 rounded-md bg-[#111d30] px-2.5 py-2 text-[11px]"
+                                    >
+                                        <span className="flex min-w-0 items-center gap-2 text-slate-300">
+                                            <span
+                                                className="size-2 shrink-0 rounded-sm"
+                                                style={{ backgroundColor: statusColors[status.color] }}
+                                                aria-hidden="true"
+                                            />
+                                            <span className="truncate">{status.label}</span>
+                                        </span>
+                                        <span className="shrink-0 text-slate-400">
+                                            {status.count}
+                                            <span className="ml-2 text-slate-500">{status.percentage}%</span>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
                     </div>
                 </section>
 
-                <section className="mt-8 overflow-hidden rounded-xl border border-gray-800 bg-[#111111]">
-                    <div className="flex items-center justify-between border-b border-gray-800 p-6">
+                <section className="mt-5 overflow-hidden rounded-lg border border-[#1e293b] bg-[#0e1728]">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#202b3d] px-4 py-3 sm:px-5">
                         <div>
-                            <h2 className="text-lg font-semibold">Upcoming departures</h2>
-                            <p className="text-sm text-gray-400">Next scheduled trips at this terminal.</p>
+                            <h2 className="text-sm font-semibold">Recent Activity</h2>
+                            <p className="mt-0.5 text-[11px] text-slate-400">Latest ticket bookings</p>
                         </div>
-                        <span className="text-sm text-blue-400">{departures.length} Trips</span>
+                        <Link
+                            href="/passenger-tickets"
+                            className="flex items-center gap-1 text-[11px] font-medium text-blue-400 transition hover:text-blue-300"
+                        >
+                            View all <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                        </Link>
                     </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[850px] text-left text-sm">
-                            <thead className="bg-[#191919] text-gray-400">
-                                <tr>
-                                    <th className="p-4 font-medium">Trip ID</th>
-                                    <th className="p-4 font-medium">Origin</th>
-                                    <th className="p-4 font-medium">Destination</th>
-                                    <th className="p-4 font-medium">Bus</th>
-                                    <th className="p-4 font-medium">Date</th>
-                                    <th className="p-4 font-medium">Departure</th>
-                                    <th className="p-4 font-medium">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {departures.length > 0 ? (
-                                    departures.map((trip) => (
-                                        <tr key={trip.id} className="border-t border-gray-800 hover:bg-[#191919]">
-                                            <td className="p-4">#{trip.id}</td>
-                                            <td className="p-4">{trip.route_origin}</td>
-                                            <td className="p-4">{trip.route_destination}</td>
-                                            <td className="p-4">{trip.bus_plate}</td>
-                                            <td className="p-4 whitespace-nowrap">{trip.departure_date}</td>
-                                            <td className="p-4 whitespace-nowrap">{trip.departure_time}</td>
-                                            <td className="p-4">
-                                                <span
-                                                    className={`rounded-full px-3 py-1 text-xs ${
-                                                        tripStatusClasses[trip.status] ?? 'bg-blue-500/10 text-blue-400'
-                                                    }`}
-                                                >
-                                                    {trip.status}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan={7} className="p-10 text-center text-gray-500">
-                                            <CalendarDays className="mx-auto mb-3 size-8" aria-hidden="true" />
-                                            No upcoming departures available.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+
+                    {recentBookings.length > 0 ? (
+                        <ul className="grid grid-cols-1 divide-y divide-[#202b3d] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3 xl:grid-cols-5">
+                            {recentBookings.map((booking) => {
+                                const isBooked = booking.status === 'Booked';
+
+                                return (
+                                    <li key={booking.id} className="flex min-w-0 gap-2.5 p-3.5">
+                                        <span
+                                            className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md ${
+                                                isBooked ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'
+                                            }`}
+                                        >
+                                            {isBooked ? (
+                                                <Ticket className="size-4" aria-hidden="true" />
+                                            ) : (
+                                                <Clock3 className="size-4" aria-hidden="true" />
+                                            )}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="truncate text-[11px] font-medium text-slate-200">
+                                                {isBooked ? 'Ticket booked' : 'Booking cancelled'}
+                                            </p>
+                                            <p className="mt-1 truncate text-[10px] text-slate-400">{booking.passenger}</p>
+                                            <p className="mt-1 truncate text-[10px] text-slate-500">{booking.route}</p>
+                                            <p className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-500">
+                                                <span>{booking.created_at}</span>
+                                                <span className="shrink-0 text-slate-400">{formatCurrency(booking.amount)}</span>
+                                            </p>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    ) : (
+                        <div className="px-5 py-8 text-center text-xs text-slate-500">No recent ticket activity.</div>
+                    )}
                 </section>
 
-                <section className="mt-8 overflow-hidden rounded-xl border border-gray-800 bg-[#111111]">
-                    <div className="border-b border-gray-800 p-6">
-                        <h2 className="text-lg font-semibold">Recent bookings</h2>
-                        <p className="text-sm text-gray-400">Latest passenger ticket reservations.</p>
-                    </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[760px] text-left text-sm">
-                            <thead className="bg-[#191919] text-gray-400">
-                                <tr>
-                                    <th className="p-4 font-medium">Ticket ID</th>
-                                    <th className="p-4 font-medium">Passenger</th>
-                                    <th className="p-4 font-medium">Route</th>
-                                    <th className="p-4 font-medium">Amount</th>
-                                    <th className="p-4 font-medium">Ticket status</th>
-                                    <th className="p-4 font-medium">Date</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {recentBookings.length > 0 ? (
-                                    recentBookings.map((booking) => (
-                                        <tr key={booking.id} className="border-t border-gray-800 hover:bg-[#191919]">
-                                            <td className="p-4">#{booking.id}</td>
-                                            <td className="p-4 font-medium">{booking.passenger}</td>
-                                            <td className="p-4">{booking.route}</td>
-                                            <td className="p-4">{formatCurrency(booking.amount)}</td>
-                                            <td className="p-4">
-                                                <span
-                                                    className={`rounded-full px-3 py-1 text-xs ${
-                                                        bookingStatusClasses[booking.status] ?? 'bg-gray-500/10 text-gray-400'
-                                                    }`}
-                                                >
-                                                    {booking.status}
-                                                </span>
-                                            </td>
-                                            <td className="p-4 whitespace-nowrap">{booking.created_at}</td>
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan={6} className="p-8 text-center text-gray-500">
-                                            No bookings found.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-                <footer className="mt-8 text-center text-xs text-gray-600">Bus Terminal Management System © {new Date().getFullYear()}</footer>
+                <footer className="mt-5 text-center text-[10px] text-slate-600">Bus Terminal Management System © {new Date().getFullYear()}</footer>
             </main>
         </AppLayout>
     );

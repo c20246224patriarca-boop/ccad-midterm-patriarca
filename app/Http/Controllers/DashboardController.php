@@ -6,13 +6,19 @@ use App\Models\Bus;
 use App\Models\Driver;
 use App\Models\PassengerTicket;
 use App\Models\TerminalTrip;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        if (! $request->user()->isAdmin()) {
+            return to_route('customer.dashboard');
+        }
+
         $now = now();
 
         $totalTrips = TerminalTrip::count();
@@ -70,6 +76,7 @@ class DashboardController extends Controller
 
                 return [
                     'date' => $date->format('D'),
+                    'day' => $date->format('l'),
                     'total' => (float) ($revenue->total ?? 0),
                 ];
             })
@@ -111,7 +118,7 @@ class DashboardController extends Controller
                 'passenger' => $ticket->passenger_name,
                 'route' => $ticket->terminalTrip->route_origin.' - '.$ticket->terminalTrip->route_destination,
                 'status' => ucfirst($ticket->status),
-                'created_at' => $ticket->created_at->format('M j, Y'),
+                'created_at' => $ticket->created_at->diffForHumans(),
             ]);
 
         return Inertia::render('dashboard', [

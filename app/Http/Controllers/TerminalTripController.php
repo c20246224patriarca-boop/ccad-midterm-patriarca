@@ -7,17 +7,26 @@ use App\Http\Requests\UpdateTerminalTripRequest;
 use App\Models\TerminalTrip;
 use App\Services\TerminalTripService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class TerminalTripController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse|Response
     {
-        return response()->json(
-            TerminalTrip::query()
-                ->with(['bus.busCompany', 'driver', 'passengerTickets'])
-                ->latest('departure_time')
-                ->paginate(15)
-        );
+        $trips = TerminalTrip::query()
+            ->with(['bus.busCompany', 'driver', 'passengerTickets'])
+            ->latest('departure_time')
+            ->paginate(15);
+
+        if ($request->expectsJson()) {
+            return response()->json($trips);
+        }
+
+        return Inertia::render('terminal-trips/index', [
+            'trips' => $trips,
+        ]);
     }
 
     public function create(TerminalTripService $service): JsonResponse

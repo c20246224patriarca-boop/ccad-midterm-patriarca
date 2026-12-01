@@ -8,17 +8,31 @@ use App\Models\PassengerTicket;
 use App\Models\TerminalTrip;
 use App\Services\PassengerTicketService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PassengerTicketController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse|Response
     {
-        return response()->json(
-            PassengerTicket::query()
-                ->with('terminalTrip.bus.busCompany', 'terminalTrip.driver')
-                ->latest()
-                ->paginate(15)
-        );
+        $query = PassengerTicket::query()
+            ->with('terminalTrip.bus.busCompany', 'terminalTrip.driver');
+
+        if (! $request->user()->isAdmin()) {
+            $query->where('user_id', $request->user()->id);
+        }
+
+        $tickets = $query->latest()->paginate(15);
+
+        if ($request->expectsJson()) {
+            return response()->json($tickets);
+        }
+
+        return Inertia::render('passenger-tickets/index', [
+            'tickets' => $tickets,
+            'isAdmin' => $request->user()->isAdmin(),
+        ]);
     }
 
     public function create(): JsonResponse

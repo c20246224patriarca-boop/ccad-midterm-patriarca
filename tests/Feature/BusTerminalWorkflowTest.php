@@ -110,14 +110,79 @@ class BusTerminalWorkflowTest extends TestCase
         $this->get(route('terminal-trips.index'))->assertRedirect('/login');
         $this->get(route('passenger-tickets.index'))->assertRedirect('/login');
 
-        $this->actingAs(User::factory()->create());
+        $customer = User::factory()->create();
+        $this->actingAs($customer);
 
+        $this->getJson(route('terminal-trips.index'))->assertForbidden();
+        $this->getJson(route('passenger-tickets.index'))
+            ->assertOk()
+            ->assertJsonStructure(['data', 'current_page', 'per_page']);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
         $this->getJson(route('terminal-trips.index'))
             ->assertOk()
             ->assertJsonStructure(['data', 'current_page', 'per_page']);
         $this->getJson(route('passenger-tickets.index'))
             ->assertOk()
             ->assertJsonStructure(['data', 'current_page', 'per_page']);
+
+        $this->get(route('terminal-trips.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('terminal-trips/index')
+                ->where('trips.total', 0)
+            );
+        $this->get(route('passenger-tickets.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('passenger-tickets/index')
+                ->where('tickets.total', 0)
+            );
+    }
+
+    public function test_only_admins_can_create_buses_and_drivers(): void
+    {
+        $company = BusCompany::create(['company_name' => 'Admin Bus Co']);
+        $busData = [
+            'bus_company_id' => $company->id,
+            'bus_plate' => 'ADMIN 100',
+            'total_seats' => 24,
+            'is_inspected' => true,
+        ];
+        $driverData = [
+            'driver_name' => 'Admin Driver',
+            'license_number' => 'ADMIN-LIC-100',
+            'status' => 'active',
+        ];
+
+        $this->actingAs(User::factory()->create());
+        $this->post(route('buses.store'), $busData)->assertForbidden();
+        $this->post(route('drivers.store'), $driverData)->assertForbidden();
+        $this->post(route('terminal-trips.store'), [])->assertForbidden();
+        $this->post(route('passenger-tickets.store'), [])->assertForbidden();
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->get(route('buses.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('buses/index'));
+        $this->get(route('drivers.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('drivers/index'));
+        $this->post(route('buses.store'), $busData)->assertRedirect(route('buses.index'));
+        $this->post(route('drivers.store'), $driverData)->assertRedirect(route('drivers.index'));
+
+        $this->assertDatabaseHas('buses', ['bus_plate' => 'ADMIN 100']);
+        $this->assertDatabaseHas('drivers', ['license_number' => 'ADMIN-LIC-100']);
+
+        $bus = Bus::query()->where('bus_plate', 'ADMIN 100')->firstOrFail();
+        $this->put(route('buses.update', $bus), [...$busData, 'is_inspected' => false])
+            ->assertRedirect(route('buses.index'));
+        $driver = Driver::query()->where('license_number', 'ADMIN-LIC-100')->firstOrFail();
+        $this->put(route('drivers.update', $driver), [...$driverData, 'status' => 'suspended'])
+            ->assertRedirect(route('drivers.index'));
+
+        $this->assertDatabaseHas('buses', ['id' => $bus->id, 'is_inspected' => false]);
+        $this->assertDatabaseHas('drivers', ['id' => $driver->id, 'status' => 'suspended']);
     }
 
     private function makeDispatchResources(int $totalSeats = 2): array
