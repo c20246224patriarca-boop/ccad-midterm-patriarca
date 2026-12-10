@@ -20,11 +20,7 @@ class PassengerTicketService
 
             $data = $this->cleanTextFields($data);
             $data['status'] = $data['status'] ?? 'booked';
-            if (! empty($data['passenger_email'])) {
-                $data['user_id'] = User::query()
-                    ->whereRaw('LOWER(email) = ?', [strtolower($data['passenger_email'])])
-                    ->value('id');
-            }
+            $data['user_id'] = $this->userIdForEmail($data['passenger_email'] ?? null);
 
             $this->assertTripCanBeBooked($trip);
             $this->assertSeatWithinCapacity($trip, $data['seat_number']);
@@ -50,6 +46,10 @@ class PassengerTicketService
                 ->findOrFail($ticket->terminal_trip_id);
 
             $data = $this->cleanTextFields($data);
+            if (array_key_exists('passenger_email', $data)) {
+                $data['user_id'] = $this->userIdForEmail($data['passenger_email']);
+            }
+
             $status = $data['status'] ?? $ticket->status;
             $seatNumber = $data['seat_number'] ?? $ticket->seat_number;
 
@@ -78,8 +78,27 @@ class PassengerTicketService
         return $data;
     }
 
+    private function userIdForEmail(?string $email): ?int
+    {
+        if ($email === null || $email === '') {
+            return null;
+        }
+
+        $userId = User::query()
+            ->whereRaw('LOWER(email) = ?', [strtolower($email)])
+            ->value('id');
+
+        return $userId === null ? null : (int) $userId;
+    }
+
     private function assertTripCanBeBooked(TerminalTrip $trip): void
     {
+        if ($trip->trip_status !== 'scheduled' || ! $trip->departure_time->isFuture()) {
+            throw ValidationException::withMessages([
+                'terminal_trip_id' => 'This trip is no longer available for booking.',
+            ]);
+        }
+
         if (! $trip->bus->is_inspected) {
             throw ValidationException::withMessages([
                 'terminal_trip_id' => 'Tickets cannot be booked on a trip using an uninspected bus.',

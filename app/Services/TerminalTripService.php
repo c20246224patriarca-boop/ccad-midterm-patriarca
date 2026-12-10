@@ -7,6 +7,7 @@ use App\Models\Driver;
 use App\Models\TerminalTrip;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 class TerminalTripService
@@ -21,6 +22,7 @@ class TerminalTripService
 
             $this->assertDispatchAllowed($bus, $driver);
             $this->assertDifferentLocations($data['route_origin'], $data['route_destination']);
+            $this->assertArrivalFollowsDeparture($data['arrival_time'] ?? null, $data['departure_time']);
 
             $trip = TerminalTrip::create($data);
 
@@ -45,6 +47,10 @@ class TerminalTripService
             $this->assertDifferentLocations(
                 $data['route_origin'] ?? $trip->route_origin,
                 $data['route_destination'] ?? $trip->route_destination
+            );
+            $this->assertArrivalFollowsDeparture(
+                array_key_exists('arrival_time', $data) ? $data['arrival_time'] : $trip->arrival_time,
+                $data['departure_time'] ?? $trip->departure_time
             );
             $this->assertExistingBookingsFit($trip, $bus);
 
@@ -102,6 +108,16 @@ class TerminalTripService
         if (strtolower($origin) === strtolower($destination)) {
             throw ValidationException::withMessages([
                 'route_destination' => 'Origin and destination must be different.',
+            ]);
+        }
+    }
+
+    private function assertArrivalFollowsDeparture(mixed $arrivalTime, mixed $departureTime): void
+    {
+        if ($arrivalTime !== null
+            && Carbon::parse($arrivalTime)->lessThanOrEqualTo(Carbon::parse($departureTime))) {
+            throw ValidationException::withMessages([
+                'arrival_time' => 'Arrival time must be after departure time.',
             ]);
         }
     }

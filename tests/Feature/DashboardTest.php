@@ -33,6 +33,10 @@ class DashboardTest extends TestCase
     public function test_dashboard_shows_dispatch_and_booking_data()
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $customer = User::factory()->create([
+            'name' => 'Dashboard Customer',
+            'email' => 'dashboard-customer@example.test',
+        ]);
 
         $company = BusCompany::create(['company_name' => 'Dashboard Bus Co']);
         $bus = Bus::create([
@@ -57,6 +61,7 @@ class DashboardTest extends TestCase
         app(PassengerTicketService::class)->create([
             'terminal_trip_id' => $trip->id,
             'passenger_name' => 'Dashboard Passenger',
+            'passenger_email' => $customer->email,
             'seat_number' => 1,
         ]);
 
@@ -78,6 +83,13 @@ class DashboardTest extends TestCase
                 ->has('recentBookings', 1)
                 ->where('recentBookings.0.passenger', 'Dashboard Passenger')
                 ->where('recentBookings.0.route', 'Central Terminal - North Terminal')
+                ->has('customers', 1)
+                ->where('customers.0.name', 'Dashboard Customer')
+                ->where('customers.0.ticket_count', 1)
+                ->has('passengerTickets', 1)
+                ->where('passengerTickets.0.passenger', 'Dashboard Passenger')
+                ->where('passengerTickets.0.seat_number', 1)
+                ->where('passengerTickets.0.route', 'Central Terminal - North Terminal')
                 ->has('revenueData', 7)
                 ->where('revenueData.6.total', 125)
             );

@@ -1,7 +1,8 @@
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, BusFront, ChevronLeft, ChevronRight } from 'lucide-react';
+import type { FormEvent } from 'react';
 
 type Paginated<T> = {
     data: T[];
@@ -17,6 +18,7 @@ type TerminalTrip = {
     route_origin: string;
     route_destination: string;
     departure_time: string;
+    arrival_time: string | null;
     ticket_price: string;
     trip_status: 'scheduled' | 'departed' | 'completed' | 'cancelled';
     booked_seats: number;
@@ -57,7 +59,51 @@ const statusClasses: Record<TerminalTrip['trip_status'], string> = {
     cancelled: 'bg-red-500/15 text-red-300',
 };
 
-export default function TerminalTripsIndex({ trips }: { trips: Paginated<TerminalTrip> }) {
+function toLocalDateTime(value: string | null): string {
+    if (!value) {
+        return '';
+    }
+
+    const date = new Date(value);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function ArrivalTimeEditor({ trip }: { trip: TerminalTrip }) {
+    const form = useForm<{ arrival_time: string | null }>({
+        arrival_time: toLocalDateTime(trip.arrival_time),
+    });
+
+    function saveArrival(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        form.transform((data) => ({
+            arrival_time: data.arrival_time ? new Date(data.arrival_time).toISOString() : null,
+        })).put(`/terminal-trips/${trip.id}`, { preserveScroll: true });
+    }
+
+    return (
+        <form onSubmit={saveArrival} className="min-w-48">
+            <div className="flex gap-1.5">
+                <input
+                    type="datetime-local"
+                    aria-label={`Expected arrival for trip ${trip.id}`}
+                    value={form.data.arrival_time ?? ''}
+                    onChange={(event) => form.setData('arrival_time', event.target.value)}
+                    className="h-8 min-w-0 flex-1 rounded border border-[#253147] bg-[#111d30] px-2 text-[10px] text-slate-200 outline-none focus:border-blue-500"
+                />
+                <button
+                    type="submit"
+                    disabled={form.processing}
+                    className="rounded border border-[#253147] px-2 text-[10px] font-medium text-blue-300 hover:bg-[#172338] disabled:opacity-50"
+                >
+                    Save
+                </button>
+            </div>
+            {form.errors.arrival_time && <p className="mt-1 text-[10px] text-red-300">{form.errors.arrival_time}</p>}
+        </form>
+    );
+}
+
+export default function TerminalTripsIndex({ trips, success }: { trips: Paginated<TerminalTrip>; success?: string }) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Terminal Trips" />
@@ -73,10 +119,16 @@ export default function TerminalTripsIndex({ trips }: { trips: Paginated<Termina
                         </span>
                         <div>
                             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Terminal Trips</h1>
-                            <p className="mt-1 text-xs text-slate-400">Review routes, schedules, buses, and trip status.</p>
+                            <p className="mt-1 text-xs text-slate-400">Review routes and set expected bus arrival times.</p>
                         </div>
                     </div>
                 </header>
+
+                {success && (
+                    <p role="status" className="mb-4 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+                        {success}
+                    </p>
+                )}
 
                 <section className="overflow-hidden rounded-lg border border-[#1e293b] bg-[#0e1728]">
                     <div className="flex items-center justify-between border-b border-[#202b3d] px-4 py-3 sm:px-5">
@@ -84,12 +136,13 @@ export default function TerminalTripsIndex({ trips }: { trips: Paginated<Termina
                         <span className="text-xs text-slate-400">{trips.total} records</span>
                     </div>
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[850px] text-left text-xs">
+                        <table className="w-full min-w-[1050px] text-left text-xs">
                             <thead className="bg-[#111d30] text-slate-400">
                                 <tr>
                                     <th className="px-4 py-3 font-medium">Trip</th>
                                     <th className="px-4 py-3 font-medium">Route</th>
                                     <th className="px-4 py-3 font-medium">Departure</th>
+                                    <th className="px-4 py-3 font-medium">Expected arrival</th>
                                     <th className="px-4 py-3 font-medium">Bus</th>
                                     <th className="px-4 py-3 font-medium">Driver</th>
                                     <th className="px-4 py-3 font-medium">Seats</th>
@@ -106,6 +159,9 @@ export default function TerminalTripsIndex({ trips }: { trips: Paginated<Termina
                                                 {trip.route_origin} <span className="text-slate-500">to</span> {trip.route_destination}
                                             </td>
                                             <td className="px-4 py-3 whitespace-nowrap text-slate-400">{formatDate(trip.departure_time)}</td>
+                                            <td className="px-4 py-3">
+                                                <ArrivalTimeEditor key={`${trip.id}-${trip.arrival_time ?? 'unset'}`} trip={trip} />
+                                            </td>
                                             <td className="px-4 py-3">
                                                 <p className="text-slate-200">{trip.bus.bus_plate}</p>
                                                 <p className="mt-0.5 text-[10px] text-slate-500">{trip.bus.bus_company.company_name}</p>
@@ -124,7 +180,7 @@ export default function TerminalTripsIndex({ trips }: { trips: Paginated<Termina
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
+                                        <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
                                             No trips have been scheduled yet.
                                         </td>
                                     </tr>

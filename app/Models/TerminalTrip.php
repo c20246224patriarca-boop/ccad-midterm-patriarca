@@ -19,6 +19,7 @@ class TerminalTrip extends Model
         'route_origin',
         'route_destination',
         'departure_time',
+        'arrival_time',
         'ticket_price',
         'trip_status',
     ];
@@ -27,6 +28,7 @@ class TerminalTrip extends Model
     {
         return [
             'departure_time' => 'datetime',
+            'arrival_time' => 'datetime',
             'ticket_price' => 'decimal:2',
         ];
     }

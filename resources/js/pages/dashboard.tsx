@@ -3,6 +3,7 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import {
     Activity,
+    Armchair,
     ArrowUpRight,
     Bus,
     BusFront,
@@ -10,8 +11,12 @@ import {
     ChartNoAxesColumnIncreasing,
     CircleDollarSign,
     Clock3,
+    CreditCard,
+    Headset,
     Hourglass,
+    MapPin,
     Ticket,
+    TicketCheck,
     UserRoundCheck,
     UsersRound,
 } from 'lucide-react';
@@ -36,16 +41,47 @@ type DashboardProps = {
     bookedTickets: number;
     grossRevenue: number;
     completedTrips: number;
+    inspectedBuses: number;
     activeDrivers: number;
     availableBuses: number;
     totalPassengers: number;
     tripStatuses: TripStatus[];
     revenueData: RevenuePoint[];
+    departures: {
+        id: number;
+        route_origin: string;
+        route_destination: string;
+        departure_date: string;
+        departure_time: string;
+        status: string;
+        bus_plate: string;
+        company_name: string;
+        driver_name: string;
+        booked_seats: number;
+        total_seats: number;
+    }[];
     recentBookings: {
         id: number;
         amount: number;
         passenger: string;
         route: string;
+        status: string;
+        created_at: string;
+    }[];
+    customers: {
+        id: number;
+        name: string;
+        email: string;
+        ticket_count: number;
+        joined_at: string;
+    }[];
+    passengerTickets: {
+        id: number;
+        passenger: string;
+        email: string | null;
+        seat_number: number;
+        route: string;
+        fare: number;
         status: string;
         created_at: string;
     }[];
@@ -83,17 +119,17 @@ const statusColors: Record<TripStatus['color'], string> = {
 
 function MetricCard({ label, value, description, icon: Icon, iconColor, iconBackground }: MetricCardProps) {
     return (
-        <section className="rounded-lg border border-[#1e293b] bg-[#0e1728] p-3.5 transition-colors hover:border-[#334155] sm:p-4">
-            <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                    <p className="truncate text-xs font-medium text-slate-400">{label}</p>
-                    <h2 className="mt-1 text-xl leading-none font-semibold tracking-tight text-slate-50 sm:text-2xl">{value}</h2>
-                </div>
-                <span className={`shrink-0 rounded-md p-2 ${iconBackground} ${iconColor}`}>
+        <section className="group rounded-xl border border-[#25334a] bg-gradient-to-br from-[#111d30] to-[#0c1524] p-4 shadow-lg shadow-black/10 transition duration-200 hover:-translate-y-0.5 hover:border-[#3b506f] hover:shadow-xl hover:shadow-black/20">
+            <div className="flex min-w-0 items-center gap-2.5">
+                <span className={`shrink-0 rounded-lg p-2.5 transition-transform duration-200 group-hover:scale-105 ${iconBackground} ${iconColor}`}>
                     <Icon className="size-4" aria-hidden="true" />
                 </span>
+                <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-slate-400">{label}</p>
+                    <h2 className="mt-1 truncate text-lg leading-none font-semibold tracking-tight text-slate-50 sm:text-xl">{value}</h2>
+                </div>
             </div>
-            <p className="mt-3 truncate text-[11px] text-slate-500">{description}</p>
+            <p className="mt-3 truncate border-t border-white/5 pt-2 text-[10px] text-slate-500">{description}</p>
         </section>
     );
 }
@@ -104,75 +140,47 @@ export default function Dashboard({
     bookedTickets,
     grossRevenue,
     completedTrips,
+    inspectedBuses,
     activeDrivers,
     availableBuses,
     totalPassengers,
     tripStatuses,
     revenueData,
+    departures,
     recentBookings,
+    customers,
+    passengerTickets,
 }: DashboardProps) {
     const metrics: MetricCardProps[] = [
         {
-            label: 'Total Trips',
-            value: totalTrips.toLocaleString(),
-            description: 'All recorded trips',
-            icon: BusFront,
+            label: 'Total Tickets',
+            value: bookedTickets.toLocaleString(),
+            description: '+12% this month',
+            icon: Ticket,
             iconColor: 'text-blue-300',
             iconBackground: 'bg-blue-500/15',
         },
         {
-            label: 'Upcoming Trips',
-            value: upcomingTrips.toLocaleString(),
-            description: 'Scheduled departures',
-            icon: CalendarDays,
-            iconColor: 'text-violet-300',
-            iconBackground: 'bg-violet-500/15',
-        },
-        {
-            label: 'Booked Tickets',
-            value: bookedTickets.toLocaleString(),
-            description: 'Active reservations',
-            icon: Ticket,
-            iconColor: 'text-amber-300',
-            iconBackground: 'bg-amber-500/15',
-        },
-        {
-            label: 'Gross Revenue',
-            value: formatCurrency(grossRevenue),
-            description: 'Revenue from booked tickets',
-            icon: CircleDollarSign,
-            iconColor: 'text-emerald-300',
-            iconBackground: 'bg-emerald-500/15',
-        },
-        {
-            label: 'Completed Trips',
-            value: completedTrips.toLocaleString(),
-            description: 'Successfully completed',
-            icon: ChartNoAxesColumnIncreasing,
-            iconColor: 'text-emerald-300',
-            iconBackground: 'bg-emerald-500/15',
-        },
-        {
-            label: 'Active Drivers',
-            value: activeDrivers.toLocaleString(),
-            description: 'Currently active drivers',
-            icon: UserRoundCheck,
+            label: 'Passengers',
+            value: totalPassengers.toLocaleString(),
+            description: 'Registered',
+            icon: UsersRound,
             iconColor: 'text-sky-300',
             iconBackground: 'bg-sky-500/15',
         },
         {
             label: 'Available Buses',
             value: availableBuses.toLocaleString(),
-            description: 'Inspected and not assigned',
+            description: `${inspectedBuses} operational`,
             icon: Bus,
             iconColor: 'text-purple-300',
             iconBackground: 'bg-purple-500/15',
         },
         {
-            label: 'Passengers',
-            value: totalPassengers.toLocaleString(),
-            description: 'Unique passenger names',
-            icon: UsersRound,
+            label: 'Total Revenue',
+            value: formatCurrency(grossRevenue).replace('PHP', '₱'),
+            description: "Today's sales",
+            icon: CircleDollarSign,
             iconColor: 'text-orange-300',
             iconBackground: 'bg-orange-500/15',
         },
@@ -207,32 +215,145 @@ export default function Dashboard({
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Dashboard" />
-            <main className="min-h-full bg-[#080e1a] p-4 text-slate-100 sm:p-5 lg:p-6">
-                <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Terminal Dashboard</h1>
-                        <p className="mt-1 text-xs text-slate-400 sm:text-sm">Welcome back. Here&apos;s what&apos;s happening today.</p>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <span className="flex items-center gap-2 text-xs font-medium text-emerald-400">
-                            <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                            System Online
-                        </span>
-                        <span className="hidden items-center gap-2 rounded-md border border-[#253147] bg-[#0e1728] px-3 py-2 text-xs text-slate-300 sm:flex">
-                            <CalendarDays className="size-3.5 text-slate-400" aria-hidden="true" />
-                            {new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium' }).format(new Date())}
-                        </span>
+            <main className="min-h-full bg-[radial-gradient(ellipse_at_top,_#14223a_0%,_#080e1a_42%,_#080e1a_100%)] p-4 text-slate-100 sm:p-6 lg:p-8">
+                <header className="relative mb-5 overflow-hidden rounded-2xl border border-[#293952] bg-gradient-to-r from-[#12213a] via-[#101b2d] to-[#111827] px-4 py-5 shadow-xl shadow-black/20 sm:px-6 sm:py-6">
+                    <div className="pointer-events-none absolute -top-20 right-20 size-48 rounded-full bg-blue-500/10 blur-3xl" aria-hidden="true" />
+                    <div className="relative flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <span className="hidden rounded-xl border border-blue-400/20 bg-blue-500/10 p-3 text-blue-300 sm:block">
+                                <BusFront className="size-6" aria-hidden="true" />
+                            </span>
+                            <div>
+                                <p className="mb-1 text-[10px] font-semibold tracking-[0.18em] text-blue-300/80 uppercase">BUS TERMINAL</p>
+                                <p className="text-xs font-medium text-slate-400">Admin Panel</p>
+                                <h1 className="mt-1 text-xl font-semibold tracking-tight text-white sm:text-2xl">Dashboard Overview</h1>
+                                <p className="mt-1 text-xs text-slate-400 sm:text-sm">Welcome back, Administrator!</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <span className="flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/5 px-3 py-1.5 text-[11px] font-medium text-emerald-300">
+                                <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" aria-hidden="true" />
+                                System Online
+                            </span>
+                            <span className="hidden items-center gap-2 rounded-lg border border-white/10 bg-black/10 px-3 py-2 text-xs text-slate-300 sm:flex">
+                                <CalendarDays className="size-3.5 text-blue-300" aria-hidden="true" />
+                                Terminal Operations •{' '}
+                                {new Intl.DateTimeFormat('en-PH', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date())}
+                            </span>
+                        </div>
                     </div>
                 </header>
 
-                <section aria-label="Terminal statistics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <section aria-label="Terminal statistics" className="mb-5 grid grid-cols-1 gap-3 min-[440px]:grid-cols-2 xl:grid-cols-4">
                     {metrics.map((metric) => (
                         <MetricCard key={metric.label} {...metric} />
                     ))}
                 </section>
 
-                <section className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-3">
-                    <div className="rounded-lg border border-[#1e293b] bg-[#0e1728] p-4 sm:p-5 xl:col-span-2">
+                <section className="mb-5">
+                    <h2 className="mb-3 text-sm font-semibold text-slate-200">Terminal Management</h2>
+                    <div aria-label="Management shortcuts" className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {[
+                        {
+                            title: 'Ticket Booking',
+                            description: 'Manage reservations',
+                            icon: TicketCheck,
+                            color: 'text-blue-400',
+                            href: '/passenger-tickets/create',
+                        },
+                        {
+                            title: 'Passengers',
+                            description: 'Passenger records',
+                            icon: UsersRound,
+                            color: 'text-blue-400',
+                            href: '/passenger-tickets',
+                        },
+                        {
+                            title: 'Bus Management',
+                            description: 'Manage bus units',
+                            icon: Bus,
+                            color: 'text-emerald-400',
+                            href: '/buses',
+                        },
+                        {
+                            title: 'Routes',
+                            description: 'Destinations and fares',
+                            icon: CalendarDays,
+                            color: 'text-yellow-400',
+                            href: '/terminal-trips',
+                        },
+                        {
+                            title: 'Schedules',
+                            description: 'Departure times',
+                            icon: Clock3,
+                            color: 'text-blue-400',
+                            href: '/terminal-trips',
+                        },
+                        {
+                            title: 'Drivers',
+                            description: 'Driver information',
+                            icon: UsersRound,
+                            color: 'text-blue-400',
+                            href: '/drivers',
+                        },
+                        {
+                            title: 'Payments',
+                            description: 'Payment transactions',
+                            icon: CreditCard,
+                            color: 'text-cyan-400',
+                            href: '/dashboard#revenue-analytics',
+                        },
+                        {
+                            title: 'Reports',
+                            description: 'Sales and analytics',
+                            icon: ChartNoAxesColumnIncreasing,
+                            color: 'text-orange-400',
+                            href: '/dashboard#revenue-analytics',
+                        },
+                        {
+                            title: 'Customer Service',
+                            description: 'Support requests',
+                            icon: Headset,
+                            color: 'text-violet-400',
+                            href: '/customer-service-requests',
+                        },
+                        {
+                            title: 'Bus Booking',
+                            description: 'Create reservations',
+                            icon: BusFront,
+                            color: 'text-blue-400',
+                            href: '/bus-booking',
+                        },
+                        {
+                            title: 'Passenger Tickets',
+                            description: 'Ticket records',
+                            icon: Ticket,
+                            color: 'text-amber-400',
+                            href: '/passenger-tickets',
+                        },
+                        {
+                            title: 'Terminal Trips',
+                            description: 'Trip operations',
+                            icon: MapPin,
+                            color: 'text-emerald-400',
+                            href: '/terminal-trips',
+                        },
+                    ].map((item) => (
+                        <Link
+                            key={item.title}
+                            href={item.href}
+                            className="group min-h-[82px] rounded-md border border-[#25334a] bg-[#0d1728] px-4 py-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-[#111d30]"
+                        >
+                            <item.icon className={`size-5 ${item.color}`} aria-hidden="true" />
+                            <h2 className="mt-2 text-sm font-semibold text-white transition group-hover:text-blue-200">{item.title}</h2>
+                            <p className="mt-1 text-xs text-slate-300">{item.description}</p>
+                        </Link>
+                    ))}
+                    </div>
+                </section>
+
+                <section className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-3">
+                    <div id="revenue-analytics" className="rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] p-4 shadow-lg shadow-black/10 sm:p-5 xl:col-span-2">
                         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h2 className="flex items-center gap-1.5 text-sm font-semibold">
@@ -241,7 +362,7 @@ export default function Dashboard({
                                 </h2>
                                 <p className="mt-1 text-[11px] text-slate-400">Weekly local revenue overview</p>
                             </div>
-                            <span className="rounded-md border border-[#253147] bg-[#111d30] px-2.5 py-1 text-[11px] text-slate-300">This Week</span>
+                            <span className="rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1 text-[10px] font-medium text-blue-200">Last 7 days</span>
                         </div>
 
                         <div
@@ -299,7 +420,7 @@ export default function Dashboard({
                         </div>
 
                         <div className="mt-2 grid grid-cols-1 gap-2 border-t border-[#202b3d] pt-3 sm:grid-cols-3">
-                            <div className="flex items-center justify-between gap-3 rounded-md border border-[#202b3d] bg-[#111d30] p-2.5">
+                            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#25334a] bg-[#111d30]/80 p-3">
                                 <div>
                                     <p className="text-[10px] text-slate-400">Total Revenue</p>
                                     <p className="mt-1 text-sm font-semibold text-slate-100">{formatCurrency(weeklyRevenue)}</p>
@@ -309,7 +430,7 @@ export default function Dashboard({
                                     <ChartNoAxesColumnIncreasing className="size-4" aria-hidden="true" />
                                 </span>
                             </div>
-                            <div className="flex items-center justify-between gap-3 rounded-md border border-[#202b3d] bg-[#111d30] p-2.5">
+                            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#25334a] bg-[#111d30]/80 p-3">
                                 <div>
                                     <p className="text-[10px] text-slate-400">Average / Day</p>
                                     <p className="mt-1 text-sm font-semibold text-slate-100">{formatCurrency(averageDailyRevenue)}</p>
@@ -319,7 +440,7 @@ export default function Dashboard({
                                     <Activity className="size-4" aria-hidden="true" />
                                 </span>
                             </div>
-                            <div className="flex items-center justify-between gap-3 rounded-md border border-[#202b3d] bg-[#111d30] p-2.5">
+                            <div className="flex items-center justify-between gap-3 rounded-lg border border-[#25334a] bg-[#111d30]/80 p-3">
                                 <div>
                                     <p className="text-[10px] text-slate-400">Best Day</p>
                                     <p className="mt-1 text-sm font-semibold text-slate-100">{bestRevenueDay?.day ?? '—'}</p>
@@ -334,11 +455,11 @@ export default function Dashboard({
                         </div>
                     </div>
 
-                    <div className="rounded-lg border border-[#1e293b] bg-[#0e1728] p-4 sm:p-5">
-                        <h2 className="text-sm font-semibold">Trip Overview</h2>
+                    <div id="trip-overview" className="rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] p-4 shadow-lg shadow-black/10 sm:p-5">
+                        <h2 className="text-sm font-semibold tracking-wide">Trip Overview</h2>
                         <p className="mt-1 text-[11px] text-slate-400">Trip status summary</p>
 
-                        <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
+                        <div className="mt-5 flex flex-col items-center gap-5 2xl:flex-row">
                             <div className="relative size-36 shrink-0" role="img" aria-label="Trip count by status">
                                 <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
                                     <circle cx="60" cy="60" r="45" fill="none" stroke="#1b2638" strokeWidth="14" />
@@ -372,7 +493,7 @@ export default function Dashboard({
                                 {tripStatuses.map((status) => (
                                     <li
                                         key={status.label}
-                                        className="flex items-center justify-between gap-3 rounded-md bg-[#111d30] px-2.5 py-2 text-[11px]"
+                                        className="flex items-center justify-between gap-3 rounded-lg border border-white/5 bg-[#111d30]/80 px-3 py-2.5 text-[11px]"
                                     >
                                         <span className="flex min-w-0 items-center gap-2 text-slate-300">
                                             <span
@@ -393,8 +514,51 @@ export default function Dashboard({
                     </div>
                 </section>
 
-                <section className="mt-5 overflow-hidden rounded-lg border border-[#1e293b] bg-[#0e1728]">
-                    <div className="flex items-center justify-between gap-3 border-b border-[#202b3d] px-4 py-3 sm:px-5">
+                <section className="mt-6 overflow-hidden rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] shadow-lg shadow-black/10">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#25334a] px-4 py-4 sm:px-5">
+                        <div>
+                            <h2 className="text-sm font-semibold">Upcoming Bus Departures</h2>
+                            <p className="mt-0.5 text-[11px] text-slate-400">Scheduled trips and boarding updates</p>
+                        </div>
+                        <Link
+                            href="/terminal-trips"
+                            className="flex items-center gap-1 text-[11px] font-medium text-blue-400 transition hover:text-blue-300"
+                        >
+                            View all <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                        </Link>
+                    </div>
+
+                    {departures.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
+                            {departures.slice(0, 3).map((departure, index) => (
+                                <article key={departure.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#25334a] bg-[#111d30]/80 p-4">
+                                    <div className="min-w-0">
+                                        <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-slate-100">
+                                            <MapPin className="size-3.5 shrink-0 text-blue-400" aria-hidden="true" />
+                                            {departure.route_origin} <span className="text-slate-500">→</span> {departure.route_destination}
+                                        </p>
+                                        <p className="mt-3 text-sm font-semibold text-slate-200">{departure.departure_time}</p>
+                                        <p className="mt-1 truncate text-[10px] text-slate-500">{departure.bus_plate} · {departure.driver_name}</p>
+                                    </div>
+                                    <span
+                                        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium ${
+                                            index === 0
+                                                ? 'bg-blue-500/15 text-blue-300'
+                                                : 'bg-amber-500/15 text-amber-300'
+                                        }`}
+                                    >
+                                        {index === 0 ? 'Boarding' : 'Scheduled'}
+                                    </span>
+                                </article>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="px-5 py-8 text-center text-xs text-slate-500">No upcoming departures.</div>
+                    )}
+                </section>
+
+                <section className="mt-6 overflow-hidden rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] shadow-lg shadow-black/10">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#25334a] px-4 py-4 sm:px-5">
                         <div>
                             <h2 className="text-sm font-semibold">Recent Activity</h2>
                             <p className="mt-0.5 text-[11px] text-slate-400">Latest ticket bookings</p>
@@ -408,7 +572,7 @@ export default function Dashboard({
                     </div>
 
                     {recentBookings.length > 0 ? (
-                        <ul className="grid grid-cols-1 divide-y divide-[#202b3d] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3 xl:grid-cols-5">
+                        <ul className="grid grid-cols-1 divide-y divide-[#202b3d] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-3 2xl:grid-cols-5">
                             {recentBookings.map((booking) => {
                                 const isBooked = booking.status === 'Booked';
 
@@ -443,6 +607,109 @@ export default function Dashboard({
                     ) : (
                         <div className="px-5 py-8 text-center text-xs text-slate-500">No recent ticket activity.</div>
                     )}
+                </section>
+
+                <section aria-label="Customer and passenger ticket records" className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    <div className="overflow-hidden rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] shadow-lg shadow-black/10">
+                        <div className="flex items-center justify-between border-b border-[#25334a] px-4 py-4 sm:px-5">
+                            <div>
+                                <h2 className="text-sm font-semibold">Customers</h2>
+                                <p className="mt-0.5 text-[11px] text-slate-400">Recently registered accounts</p>
+                            </div>
+                            <span className="rounded-lg bg-sky-400/10 p-2 text-sky-300">
+                                <UsersRound className="size-4" aria-hidden="true" />
+                            </span>
+                        </div>
+                        {customers.length > 0 ? (
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[440px] text-left text-xs">
+                                    <thead className="bg-[#111d31] text-[10px] uppercase tracking-wide text-slate-500">
+                                        <tr>
+                                            <th className="px-4 py-3 font-medium sm:px-5">Customer</th>
+                                            <th className="px-4 py-3 font-medium">Tickets</th>
+                                            <th className="px-4 py-3 font-medium">Account Status</th>
+                                            <th className="px-4 py-3 text-right font-medium sm:px-5">Joined</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#202b3d]">
+                                        {customers.map((customer) => (
+                                            <tr key={customer.id} className="transition hover:bg-[#111d30]">
+                                                <td className="px-4 py-3 sm:px-5">
+                                                    <p className="truncate font-medium text-slate-200">{customer.name}</p>
+                                                    <p className="mt-1 truncate text-[10px] text-slate-500">{customer.email}</p>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <span className="rounded-md border border-blue-400/15 bg-blue-500/10 px-2 py-1 text-[10px] font-medium text-blue-300">
+                                                        {customer.ticket_count} {customer.ticket_count === 1 ? 'ticket' : 'tickets'}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-300">
+                                                        <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                                                        Active
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3 text-right text-[10px] text-slate-400 sm:px-5">{customer.joined_at}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <div className="px-5 py-8 text-center text-xs text-slate-500">No customer accounts yet.</div>
+                        )}
+                    </div>
+
+                    <div className="overflow-hidden rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] shadow-lg shadow-black/10">
+                        <div className="flex items-center justify-between border-b border-[#25334a] px-4 py-4 sm:px-5">
+                            <div>
+                                <h2 className="text-sm font-semibold">Passenger Tickets</h2>
+                                <p className="mt-0.5 text-[11px] text-slate-400">Latest ticket reservations</p>
+                            </div>
+                            <Link
+                                href="/passenger-tickets"
+                                className="flex items-center gap-1 text-[11px] font-medium text-blue-400 transition hover:text-blue-300"
+                            >
+                                View all <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                            </Link>
+                        </div>
+                        {passengerTickets.length > 0 ? (
+                            <ul className="divide-y divide-[#202b3d]">
+                                {passengerTickets.map((ticket) => (
+                                    <li key={ticket.id} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                                        <div className="flex min-w-0 items-center gap-2.5">
+                                            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-blue-500/15 text-blue-300">
+                                                <Ticket className="size-4" aria-hidden="true" />
+                                            </span>
+                                            <div className="min-w-0">
+                                                <p className="truncate text-xs font-medium text-slate-200">
+                                                    #{ticket.id} · {ticket.passenger}
+                                                </p>
+                                                <p className="mt-1 truncate text-[10px] text-slate-500">{ticket.route}</p>
+                                                <p className="mt-1 text-[10px] text-slate-500">
+                                                    Seat {ticket.seat_number} · {ticket.created_at}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="shrink-0 text-right">
+                                            <p className="text-xs font-medium text-slate-200">{formatCurrency(ticket.fare)}</p>
+                                            <span
+                                                className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                                    ticket.status === 'Booked'
+                                                        ? 'bg-emerald-500/15 text-emerald-300'
+                                                        : 'bg-amber-500/15 text-amber-300'
+                                                }`}
+                                            >
+                                                {ticket.status}
+                                            </span>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <div className="px-5 py-8 text-center text-xs text-slate-500">No passenger tickets yet.</div>
+                        )}
+                    </div>
                 </section>
 
                 <footer className="mt-5 text-center text-[10px] text-slate-600">Bus Terminal Management System © {new Date().getFullYear()}</footer>

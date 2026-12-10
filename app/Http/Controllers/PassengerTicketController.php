@@ -32,6 +32,7 @@ class PassengerTicketController extends Controller
         return Inertia::render('passenger-tickets/index', [
             'tickets' => $tickets,
             'isAdmin' => $request->user()->isAdmin(),
+            'success' => $request->session()->get('success'),
         ]);
     }
 

@@ -70,6 +70,35 @@ class BusTerminalWorkflowTest extends TestCase
         app(TerminalTripService::class)->create($this->tripData($bus, $driver));
     }
 
+    public function test_trip_arrival_time_must_follow_departure_and_can_be_updated_by_admin(): void
+    {
+        [$bus, $driver] = $this->makeDispatchResources();
+        $trip = app(TerminalTripService::class)->create([
+            ...$this->tripData($bus, $driver),
+            'arrival_time' => now()->addDays(1)->addHours(3)->toDateTimeString(),
+        ]);
+        $arrivalTime = now()->addDays(2)->toDateTimeString();
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->put(route('terminal-trips.update', $trip), [
+                'arrival_time' => $arrivalTime,
+            ])
+            ->assertRedirect(route('terminal-trips.index'))
+            ->assertSessionHas('success', 'Trip schedule updated.');
+
+        $this->assertDatabaseHas('terminal_trips', [
+            'id' => $trip->id,
+            'arrival_time' => $arrivalTime,
+        ]);
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']))
+            ->from(route('terminal-trips.index'))
+            ->put(route('terminal-trips.update', $trip), [
+                'arrival_time' => now()->toDateTimeString(),
+            ])
+            ->assertSessionHasErrors('arrival_time');
+    }
+
     public function test_ticket_service_rejects_duplicate_and_over_capacity_bookings(): void
     {
         [$bus, $driver] = $this->makeDispatchResources(totalSeats: 1);
@@ -103,6 +132,36 @@ class BusTerminalWorkflowTest extends TestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('seat_number', $exception->errors());
         }
+    }
+
+    public function test_ticket_service_updates_the_customer_link_when_passenger_email_changes(): void
+    {
+        [$bus, $driver] = $this->makeDispatchResources();
+        $trip = app(TerminalTripService::class)->create($this->tripData($bus, $driver));
+        $firstCustomer = User::factory()->create(['email' => 'first@example.test']);
+        $secondCustomer = User::factory()->create(['email' => 'second@example.test']);
+        $ticketService = app(PassengerTicketService::class);
+
+        $ticket = $ticketService->create([
+            'terminal_trip_id' => $trip->id,
+            'passenger_name' => 'Ticket Passenger',
+            'passenger_email' => $firstCustomer->email,
+            'seat_number' => 1,
+        ]);
+
+        $this->assertSame($firstCustomer->id, $ticket->user_id);
+
+        $ticket = $ticketService->update($ticket->id, [
+            'passenger_email' => $secondCustomer->email,
+        ]);
+
+        $this->assertSame($secondCustomer->id, $ticket->user_id);
+
+        $ticket = $ticketService->update($ticket->id, [
+            'passenger_email' => null,
+        ]);
+
+        $this->assertNull($ticket->user_id);
     }
 
     public function test_trip_and_ticket_endpoints_require_authentication_and_return_paginated_data(): void

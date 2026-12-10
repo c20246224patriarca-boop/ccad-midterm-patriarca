@@ -3,7 +3,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { BusFront, LayoutGrid, Settings, Ticket, UsersRound, Wrench } from 'lucide-react';
+import { Activity, Bus, BusFront, ChartNoAxesColumnIncreasing, CircleDollarSign, Headset, LayoutGrid, Settings, Ticket, UsersRound, Wrench } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const dashboardNavItems: NavItem[] = [
@@ -29,6 +29,16 @@ const adminNavItems: NavItem[] = [
         icon: BusFront,
     },
     {
+        title: 'Bus Booking',
+        url: '/bus-booking',
+        icon: Bus,
+    },
+    {
+        title: 'Tickets',
+        url: '/passenger-tickets',
+        icon: Ticket,
+    },
+    {
         title: 'Buses',
         url: '/buses',
         icon: Wrench,
@@ -38,18 +48,36 @@ const adminNavItems: NavItem[] = [
         url: '/drivers',
         icon: UsersRound,
     },
+];
+
+const customerNavItems: NavItem[] = [
     {
-        title: 'Tickets',
+        title: 'Bus Booking',
+        url: '/bus-booking',
+        icon: BusFront,
+    },
+    {
+        title: 'My Tickets',
         url: '/passenger-tickets',
         icon: Ticket,
     },
 ];
 
-const customerNavItems: NavItem[] = [
+const reportNavItems: NavItem[] = [
     {
-        title: 'My Bookings',
-        url: '/passenger-tickets',
-        icon: Ticket,
+        title: 'Analytics',
+        url: '/dashboard#revenue-analytics',
+        icon: ChartNoAxesColumnIncreasing,
+    },
+    {
+        title: 'Revenue',
+        url: '/dashboard#revenue-analytics',
+        icon: CircleDollarSign,
+    },
+    {
+        title: 'Performance',
+        url: '/dashboard#trip-overview',
+        icon: Activity,
     },
 ];
 
@@ -59,6 +87,15 @@ const systemNavItems: NavItem[] = [
         url: '/settings/profile',
         icon: Settings,
     },
+];
+
+const adminSystemNavItems: NavItem[] = [
+    {
+        title: 'Customer Service',
+        url: '/customer-service-requests',
+        icon: Headset,
+    },
+    ...systemNavItems,
 ];
 
 export function AppSidebar() {
@@ -82,7 +119,8 @@ export function AppSidebar() {
             <SidebarContent>
                 <NavMain items={isAdmin ? dashboardNavItems : customerDashboardNavItems} label="Overview" />
                 <NavMain items={isAdmin ? adminNavItems : customerNavItems} label={isAdmin ? 'Management' : 'Bookings'} />
-                <NavMain items={systemNavItems} label="System" />
+                {isAdmin && <NavMain items={reportNavItems} label="Reports" />}
+                <NavMain items={isAdmin ? adminSystemNavItems : systemNavItems} label="System" />
             </SidebarContent>
 
             <SidebarFooter>

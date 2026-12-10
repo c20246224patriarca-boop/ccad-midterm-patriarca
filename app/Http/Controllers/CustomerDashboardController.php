@@ -24,6 +24,11 @@ class CustomerDashboardController extends Controller
             ->where('status', 'booked')
             ->count();
 
+        $ticketFeeTotal = $this->ownedTickets($user)
+            ->where('passenger_tickets.status', 'booked')
+            ->join('terminal_trips', 'terminal_trips.id', '=', 'passenger_tickets.terminal_trip_id')
+            ->sum('terminal_trips.ticket_price');
+
         $upcomingTickets = $this->ownedTickets($user)
             ->where('status', 'booked')
             ->whereHas('terminalTrip', fn ($query) => $query
@@ -37,8 +42,10 @@ class CustomerDashboardController extends Controller
 
         return Inertia::render('customer-dashboard', [
             'bookedTickets' => $bookedTickets,
+            'ticketFeeTotal' => (float) $ticketFeeTotal,
             'upcomingTickets' => $upcomingTickets,
             'tickets' => $tickets,
+            'serviceRequestSuccess' => $request->session()->get('customer_service_success'),
         ]);
     }
 

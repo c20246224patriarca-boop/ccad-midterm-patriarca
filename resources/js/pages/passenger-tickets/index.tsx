@@ -23,6 +23,7 @@ type PassengerTicket = {
         route_origin: string;
         route_destination: string;
         departure_time: string;
+        arrival_time: string | null;
         ticket_price: string;
         bus: {
             bus_plate: string;
@@ -51,7 +52,15 @@ const formatDate = (date: string) =>
         timeStyle: 'short',
     }).format(new Date(date));
 
-export default function PassengerTicketsIndex({ tickets, isAdmin }: { tickets: Paginated<PassengerTicket>; isAdmin: boolean }) {
+export default function PassengerTicketsIndex({
+    tickets,
+    isAdmin,
+    success,
+}: {
+    tickets: Paginated<PassengerTicket>;
+    isAdmin: boolean;
+    success?: string;
+}) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={isAdmin ? 'Passenger Tickets' : 'My Bookings'} />
@@ -74,13 +83,19 @@ export default function PassengerTicketsIndex({ tickets, isAdmin }: { tickets: P
                     </div>
                 </header>
 
+                {success && (
+                    <p role="status" className="mb-4 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+                        {success}
+                    </p>
+                )}
+
                 <section className="overflow-hidden rounded-lg border border-[#1e293b] bg-[#0e1728]">
                     <div className="flex items-center justify-between border-b border-[#202b3d] px-4 py-3 sm:px-5">
                         <h2 className="text-sm font-semibold">{isAdmin ? 'All Tickets' : 'My Tickets'}</h2>
                         <span className="text-xs text-slate-400">{tickets.total} records</span>
                     </div>
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[850px] text-left text-xs">
+                        <table className="w-full min-w-[950px] text-left text-xs">
                             <thead className="bg-[#111d30] text-slate-400">
                                 <tr>
                                     <th className="px-4 py-3 font-medium">Ticket</th>
@@ -91,6 +106,7 @@ export default function PassengerTicketsIndex({ tickets, isAdmin }: { tickets: P
                                     <th className="px-4 py-3 font-medium">Fare</th>
                                     <th className="px-4 py-3 font-medium">Status</th>
                                     <th className="px-4 py-3 font-medium">Departure</th>
+                                    <th className="px-4 py-3 font-medium">Arrival</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[#202b3d]">
@@ -128,11 +144,14 @@ export default function PassengerTicketsIndex({ tickets, isAdmin }: { tickets: P
                                             <td className="px-4 py-3 whitespace-nowrap text-slate-400">
                                                 {formatDate(ticket.terminal_trip.departure_time)}
                                             </td>
+                                            <td className="px-4 py-3 whitespace-nowrap text-slate-400">
+                                                {ticket.terminal_trip.arrival_time ? formatDate(ticket.terminal_trip.arrival_time) : 'Not set'}
+                                            </td>
                                         </tr>
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
+                                        <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
                                             No tickets have been recorded yet.
                                         </td>
                                     </tr>

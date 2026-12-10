@@ -6,6 +6,7 @@ use App\Models\Bus;
 use App\Models\Driver;
 use App\Models\PassengerTicket;
 use App\Models\TerminalTrip;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -121,6 +122,36 @@ class DashboardController extends Controller
                 'created_at' => $ticket->created_at->diffForHumans(),
             ]);
 
+        $customers = User::query()
+            ->where('role', 'customer')
+            ->withCount('passengerTickets')
+            ->latest()
+            ->limit(5)
+            ->get(['id', 'name', 'email', 'created_at'])
+            ->map(fn (User $customer): array => [
+                'id' => $customer->id,
+                'name' => $customer->name,
+                'email' => $customer->email,
+                'ticket_count' => (int) $customer->passenger_tickets_count,
+                'joined_at' => $customer->created_at->diffForHumans(),
+            ]);
+
+        $passengerTickets = PassengerTicket::query()
+            ->with('terminalTrip:id,route_origin,route_destination,ticket_price')
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(fn (PassengerTicket $ticket): array => [
+                'id' => $ticket->id,
+                'passenger' => $ticket->passenger_name,
+                'email' => $ticket->passenger_email,
+                'seat_number' => $ticket->seat_number,
+                'route' => $ticket->terminalTrip->route_origin.' - '.$ticket->terminalTrip->route_destination,
+                'fare' => (float) $ticket->terminalTrip->ticket_price,
+                'status' => ucfirst($ticket->status),
+                'created_at' => $ticket->created_at->diffForHumans(),
+            ]);
+
         return Inertia::render('dashboard', [
             'totalTrips' => $totalTrips,
             'upcomingTrips' => $upcomingTrips,
@@ -146,6 +177,8 @@ class DashboardController extends Controller
             'revenueData' => $revenueData,
             'departures' => $departures,
             'recentBookings' => $recentBookings,
+            'customers' => $customers,
+            'passengerTickets' => $passengerTickets,
         ]);
     }
 }

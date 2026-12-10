@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateTerminalTripRequest;
 use App\Models\TerminalTrip;
 use App\Services\TerminalTripService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,6 +27,7 @@ class TerminalTripController extends Controller
 
         return Inertia::render('terminal-trips/index', [
             'trips' => $trips,
+            'success' => $request->session()->get('success'),
         ]);
     }
 
@@ -50,7 +52,14 @@ class TerminalTripController extends Controller
         UpdateTerminalTripRequest $request,
         int $id,
         TerminalTripService $service
-    ): JsonResponse {
-        return response()->json($service->update($id, $request->validated()));
+    ): JsonResponse|RedirectResponse {
+        $trip = $service->update($id, $request->validated());
+
+        if (! $request->expectsJson()) {
+            return to_route('terminal-trips.index')
+                ->with('success', 'Trip schedule updated.');
+        }
+
+        return response()->json($trip);
     }
 }

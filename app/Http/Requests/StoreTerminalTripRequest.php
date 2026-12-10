@@ -43,6 +43,12 @@ class StoreTerminalTripRequest extends FormRequest
                 'after:now',
             ],
 
+            'arrival_time' => [
+                'nullable',
+                'date',
+                'after:departure_time',
+            ],
+
             'ticket_price' => [
                 'required',
                 'numeric',

@@ -48,6 +48,12 @@ class UpdateTerminalTripRequest extends FormRequest
                 'after:now',
             ],
 
+            'arrival_time' => [
+                'sometimes',
+                'nullable',
+                'date',
+            ],
+
             'ticket_price' => [
                 'sometimes',
                 'required',
