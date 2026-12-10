@@ -38,6 +38,12 @@ class DashboardController extends Controller
             ->join('terminal_trips', 'terminal_trips.id', '=', 'passenger_tickets.terminal_trip_id')
             ->sum('terminal_trips.ticket_price');
 
+        $todayRevenue = (float) PassengerTicket::query()
+            ->where('passenger_tickets.status', 'booked')
+            ->whereDate('passenger_tickets.created_at', $now->toDateString())
+            ->join('terminal_trips', 'terminal_trips.id', '=', 'passenger_tickets.terminal_trip_id')
+            ->sum('terminal_trips.ticket_price');
+
         $statusCounts = TerminalTrip::query()
             ->selectRaw('trip_status, COUNT(*) as status_count')
             ->groupBy('trip_status')
@@ -157,6 +163,7 @@ class DashboardController extends Controller
             'upcomingTrips' => $upcomingTrips,
             'bookedTickets' => $bookedTickets,
             'grossRevenue' => $grossRevenue,
+            'todayRevenue' => $todayRevenue,
             'completedTrips' => (int) ($statusCounts->get('completed') ?? 0),
             'inspectedBuses' => Bus::query()
                 ->where('is_inspected', true)

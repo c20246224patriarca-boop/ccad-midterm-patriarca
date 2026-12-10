@@ -3,7 +3,6 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import {
     Activity,
-    Armchair,
     ArrowUpRight,
     Bus,
     BusFront,
@@ -17,7 +16,6 @@ import {
     MapPin,
     Ticket,
     TicketCheck,
-    UserRoundCheck,
     UsersRound,
 } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
@@ -40,6 +38,7 @@ type DashboardProps = {
     upcomingTrips: number;
     bookedTickets: number;
     grossRevenue: number;
+    todayRevenue: number;
     completedTrips: number;
     inspectedBuses: number;
     activeDrivers: number;
@@ -136,12 +135,9 @@ function MetricCard({ label, value, description, icon: Icon, iconColor, iconBack
 
 export default function Dashboard({
     totalTrips,
-    upcomingTrips,
     bookedTickets,
-    grossRevenue,
-    completedTrips,
+    todayRevenue,
     inspectedBuses,
-    activeDrivers,
     availableBuses,
     totalPassengers,
     tripStatuses,
@@ -178,7 +174,7 @@ export default function Dashboard({
         },
         {
             label: 'Total Revenue',
-            value: formatCurrency(grossRevenue).replace('PHP', '₱'),
+            value: formatCurrency(todayRevenue).replace('PHP', '₱'),
             description: "Today's sales",
             icon: CircleDollarSign,
             iconColor: 'text-orange-300',
@@ -253,107 +249,110 @@ export default function Dashboard({
                 <section className="mb-5">
                     <h2 className="mb-3 text-sm font-semibold text-slate-200">Terminal Management</h2>
                     <div aria-label="Management shortcuts" className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    {[
-                        {
-                            title: 'Ticket Booking',
-                            description: 'Manage reservations',
-                            icon: TicketCheck,
-                            color: 'text-blue-400',
-                            href: '/passenger-tickets/create',
-                        },
-                        {
-                            title: 'Passengers',
-                            description: 'Passenger records',
-                            icon: UsersRound,
-                            color: 'text-blue-400',
-                            href: '/passenger-tickets',
-                        },
-                        {
-                            title: 'Bus Management',
-                            description: 'Manage bus units',
-                            icon: Bus,
-                            color: 'text-emerald-400',
-                            href: '/buses',
-                        },
-                        {
-                            title: 'Routes',
-                            description: 'Destinations and fares',
-                            icon: CalendarDays,
-                            color: 'text-yellow-400',
-                            href: '/terminal-trips',
-                        },
-                        {
-                            title: 'Schedules',
-                            description: 'Departure times',
-                            icon: Clock3,
-                            color: 'text-blue-400',
-                            href: '/terminal-trips',
-                        },
-                        {
-                            title: 'Drivers',
-                            description: 'Driver information',
-                            icon: UsersRound,
-                            color: 'text-blue-400',
-                            href: '/drivers',
-                        },
-                        {
-                            title: 'Payments',
-                            description: 'Payment transactions',
-                            icon: CreditCard,
-                            color: 'text-cyan-400',
-                            href: '/dashboard#revenue-analytics',
-                        },
-                        {
-                            title: 'Reports',
-                            description: 'Sales and analytics',
-                            icon: ChartNoAxesColumnIncreasing,
-                            color: 'text-orange-400',
-                            href: '/dashboard#revenue-analytics',
-                        },
-                        {
-                            title: 'Customer Service',
-                            description: 'Support requests',
-                            icon: Headset,
-                            color: 'text-violet-400',
-                            href: '/customer-service-requests',
-                        },
-                        {
-                            title: 'Bus Booking',
-                            description: 'Create reservations',
-                            icon: BusFront,
-                            color: 'text-blue-400',
-                            href: '/bus-booking',
-                        },
-                        {
-                            title: 'Passenger Tickets',
-                            description: 'Ticket records',
-                            icon: Ticket,
-                            color: 'text-amber-400',
-                            href: '/passenger-tickets',
-                        },
-                        {
-                            title: 'Terminal Trips',
-                            description: 'Trip operations',
-                            icon: MapPin,
-                            color: 'text-emerald-400',
-                            href: '/terminal-trips',
-                        },
-                    ].map((item) => (
-                        <Link
-                            key={item.title}
-                            href={item.href}
-                            className="group min-h-[82px] rounded-md border border-[#25334a] bg-[#0d1728] px-4 py-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-[#111d30]"
-                        >
-                            <item.icon className={`size-5 ${item.color}`} aria-hidden="true" />
-                            <h2 className="mt-2 text-sm font-semibold text-white transition group-hover:text-blue-200">{item.title}</h2>
-                            <p className="mt-1 text-xs text-slate-300">{item.description}</p>
-                        </Link>
-                    ))}
+                        {[
+                            {
+                                title: 'Ticket Booking',
+                                description: 'Manage reservations',
+                                icon: TicketCheck,
+                                color: 'text-blue-400',
+                                href: '/passenger-tickets/create',
+                            },
+                            {
+                                title: 'Passengers',
+                                description: 'Passenger records',
+                                icon: UsersRound,
+                                color: 'text-blue-400',
+                                href: '/passenger-tickets',
+                            },
+                            {
+                                title: 'Bus Management',
+                                description: 'Manage bus units',
+                                icon: Bus,
+                                color: 'text-emerald-400',
+                                href: '/buses',
+                            },
+                            {
+                                title: 'Routes',
+                                description: 'Destinations and fares',
+                                icon: CalendarDays,
+                                color: 'text-yellow-400',
+                                href: '/terminal-trips',
+                            },
+                            {
+                                title: 'Schedules',
+                                description: 'Departure times',
+                                icon: Clock3,
+                                color: 'text-blue-400',
+                                href: '/terminal-trips',
+                            },
+                            {
+                                title: 'Drivers',
+                                description: 'Driver information',
+                                icon: UsersRound,
+                                color: 'text-blue-400',
+                                href: '/drivers',
+                            },
+                            {
+                                title: 'Payments',
+                                description: 'Payment transactions',
+                                icon: CreditCard,
+                                color: 'text-cyan-400',
+                                href: '/dashboard#revenue-analytics',
+                            },
+                            {
+                                title: 'Reports',
+                                description: 'Sales and analytics',
+                                icon: ChartNoAxesColumnIncreasing,
+                                color: 'text-orange-400',
+                                href: '/dashboard#revenue-analytics',
+                            },
+                            {
+                                title: 'Customer Service',
+                                description: 'Support requests',
+                                icon: Headset,
+                                color: 'text-violet-400',
+                                href: '/customer-service-requests',
+                            },
+                            {
+                                title: 'Bus Booking',
+                                description: 'Create reservations',
+                                icon: BusFront,
+                                color: 'text-blue-400',
+                                href: '/bus-booking',
+                            },
+                            {
+                                title: 'Passenger Tickets',
+                                description: 'Ticket records',
+                                icon: Ticket,
+                                color: 'text-amber-400',
+                                href: '/passenger-tickets',
+                            },
+                            {
+                                title: 'Terminal Trips',
+                                description: 'Trip operations',
+                                icon: MapPin,
+                                color: 'text-emerald-400',
+                                href: '/terminal-trips',
+                            },
+                        ].map((item) => (
+                            <Link
+                                key={item.title}
+                                href={item.href}
+                                className="group min-h-[82px] rounded-md border border-[#25334a] bg-[#0d1728] px-4 py-3 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-400/40 hover:bg-[#111d30]"
+                            >
+                                <item.icon className={`size-5 ${item.color}`} aria-hidden="true" />
+                                <h2 className="mt-2 text-sm font-semibold text-white transition group-hover:text-blue-200">{item.title}</h2>
+                                <p className="mt-1 text-xs text-slate-300">{item.description}</p>
+                            </Link>
+                        ))}
                     </div>
                 </section>
 
                 <section className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-3">
-                    <div id="revenue-analytics" className="rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] p-4 shadow-lg shadow-black/10 sm:p-5 xl:col-span-2">
+                    <div
+                        id="revenue-analytics"
+                        className="rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] p-4 shadow-lg shadow-black/10 sm:p-5 xl:col-span-2"
+                    >
                         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h2 className="flex items-center gap-1.5 text-sm font-semibold">
@@ -362,7 +361,9 @@ export default function Dashboard({
                                 </h2>
                                 <p className="mt-1 text-[11px] text-slate-400">Weekly local revenue overview</p>
                             </div>
-                            <span className="rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1 text-[10px] font-medium text-blue-200">Last 7 days</span>
+                            <span className="rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1 text-[10px] font-medium text-blue-200">
+                                Last 7 days
+                            </span>
                         </div>
 
                         <div
@@ -455,7 +456,10 @@ export default function Dashboard({
                         </div>
                     </div>
 
-                    <div id="trip-overview" className="rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] p-4 shadow-lg shadow-black/10 sm:p-5">
+                    <div
+                        id="trip-overview"
+                        className="rounded-xl border border-[#25334a] bg-gradient-to-br from-[#101b2d] to-[#0c1524] p-4 shadow-lg shadow-black/10 sm:p-5"
+                    >
                         <h2 className="text-sm font-semibold tracking-wide">Trip Overview</h2>
                         <p className="mt-1 text-[11px] text-slate-400">Trip status summary</p>
 
@@ -531,20 +535,23 @@ export default function Dashboard({
                     {departures.length > 0 ? (
                         <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
                             {departures.slice(0, 3).map((departure, index) => (
-                                <article key={departure.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#25334a] bg-[#111d30]/80 p-4">
+                                <article
+                                    key={departure.id}
+                                    className="flex items-center justify-between gap-3 rounded-lg border border-[#25334a] bg-[#111d30]/80 p-4"
+                                >
                                     <div className="min-w-0">
                                         <p className="flex items-center gap-1.5 truncate text-xs font-semibold text-slate-100">
                                             <MapPin className="size-3.5 shrink-0 text-blue-400" aria-hidden="true" />
                                             {departure.route_origin} <span className="text-slate-500">→</span> {departure.route_destination}
                                         </p>
                                         <p className="mt-3 text-sm font-semibold text-slate-200">{departure.departure_time}</p>
-                                        <p className="mt-1 truncate text-[10px] text-slate-500">{departure.bus_plate} · {departure.driver_name}</p>
+                                        <p className="mt-1 truncate text-[10px] text-slate-500">
+                                            {departure.bus_plate} · {departure.driver_name}
+                                        </p>
                                     </div>
                                     <span
                                         className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium ${
-                                            index === 0
-                                                ? 'bg-blue-500/15 text-blue-300'
-                                                : 'bg-amber-500/15 text-amber-300'
+                                            index === 0 ? 'bg-blue-500/15 text-blue-300' : 'bg-amber-500/15 text-amber-300'
                                         }`}
                                     >
                                         {index === 0 ? 'Boarding' : 'Scheduled'}
@@ -623,7 +630,7 @@ export default function Dashboard({
                         {customers.length > 0 ? (
                             <div className="overflow-x-auto">
                                 <table className="w-full min-w-[440px] text-left text-xs">
-                                    <thead className="bg-[#111d31] text-[10px] uppercase tracking-wide text-slate-500">
+                                    <thead className="bg-[#111d31] text-[10px] tracking-wide text-slate-500 uppercase">
                                         <tr>
                                             <th className="px-4 py-3 font-medium sm:px-5">Customer</th>
                                             <th className="px-4 py-3 font-medium">Tickets</th>
